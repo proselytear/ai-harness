@@ -6,7 +6,7 @@
       "const": 1
     },
     "id": {
-      "const": "F01"
+      "enum": ["F01", "D01", "R01", "B01"]
     },
     "version": {
       "type": "string",

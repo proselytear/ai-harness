@@ -29,11 +29,11 @@ PATCHES = {"baseline": None, "correct": ROOT / "fixtures/F01/correct.patch",
            "wrong-order": ROOT / "fixtures/F01/wrong-order.patch"}
 
 
-def verdict(run_id, candidate, checks, error=None):
+def verdict(run_id, candidate, checks, error=None, required=REQUIRED):
     failures = [row["id"] for row in checks if not row["passed"]]
     if error:
         status, reason = "ERROR", error
-    elif tuple(row["id"] for row in checks) != REQUIRED:
+    elif tuple(row["id"] for row in checks) != required:
         status, reason = "ERROR", "incomplete"
     elif failures:
         status, reason = "FAIL", failures[0]

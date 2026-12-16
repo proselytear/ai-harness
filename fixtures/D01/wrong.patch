@@ -1,0 +1,36 @@
+diff --git a/src/main/java/org/example/taskboard/TaskController.java b/src/main/java/org/example/taskboard/TaskController.java
+index a7f6d89..7eef140 100644
+--- a/src/main/java/org/example/taskboard/TaskController.java
++++ b/src/main/java/org/example/taskboard/TaskController.java
+@@ -34,7 +34,10 @@ class TaskController {
+     @PostMapping
+     @ResponseStatus(HttpStatus.CREATED)
+     Task create(@Valid @RequestBody CreateTask request) {
+-        return board.create(request.title(), request.position(), request.status());
++        if (request.title().codePoints().allMatch(c -> Character.isWhitespace(c) || Character.isSpaceChar(c))) {
++            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
++        }
++        return board.create(request.title().strip(), request.position(), request.status());
+     }
+ 
+     @GetMapping
+diff --git a/src/test/java/org/example/taskboard/TaskControllerTest.java b/src/test/java/org/example/taskboard/TaskControllerTest.java
+index 41a7601..fcbdcff 100644
+--- a/src/test/java/org/example/taskboard/TaskControllerTest.java
++++ b/src/test/java/org/example/taskboard/TaskControllerTest.java
+@@ -65,6 +65,15 @@ class TaskControllerTest {
+                         """));
+     }
+ 
++    @Test
++    void rejectsNonBreakingSpaces() throws Exception {
++        mvc.perform(post("/api/tasks").contentType(APPLICATION_JSON).content("""
++                        {"title":"\u00a0\u2007\u202f","position":1,"status":"OPEN"}
++                        """))
++                .andExpect(status().isBadRequest());
++        mvc.perform(get("/api/tasks")).andExpect(content().json("[]"));
++    }
++
+     @Test
+     void rejectsUnknownQueryParameters() throws Exception {
+         mvc.perform(get("/api/tasks").queryParam("extra", "1")).andExpect(status().isBadRequest());

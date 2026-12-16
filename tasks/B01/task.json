@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "B01",
+  "version": "1.0",
+  "source": "app",
+  "grader_version": "1.0",
+  "brief": "Измените PATCH /api/tasks/{id}/status. Когда задача уже в DONE, попытка вернуть её в OPEN или IN_PROGRESS должна давать 409 без записи изменений. Повтор DONE возвращает 200 и ту же задачу. Из OPEN и IN_PROGRESS разрешены все три статуса, включая текущий. Сохраните положение и остальные поля задачи. Некорректное тело или нечисловой ID дают 400, для корректного запроса к отсутствующей задаче верните 404. Добавьте тест и опишите 409 с непустым description в responses операции PATCH в openapi.yaml, сохранив 200, 400 и 404. Сохраните формат JSON.",
+  "allowed_paths": [
+    "src/main/java/",
+    "src/test/java/",
+    "openapi.yaml"
+  ],
+  "limits": {
+    "build_seconds": 300,
+    "start_seconds": 45
+  }
+}

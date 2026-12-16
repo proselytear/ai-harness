@@ -1,0 +1,68 @@
+diff --git a/src/main/java/org/example/taskboard/TaskBoard.java b/src/main/java/org/example/taskboard/TaskBoard.java
+index 54425ce..cb79618 100644
+--- a/src/main/java/org/example/taskboard/TaskBoard.java
++++ b/src/main/java/org/example/taskboard/TaskBoard.java
+@@ -1,6 +1,5 @@
+ package org.example.taskboard;
+ 
+-import java.util.Comparator;
+ import java.util.HashMap;
+ import java.util.List;
+ import java.util.Map;
+@@ -10,9 +9,6 @@ import org.springframework.stereotype.Component;
+ 
+ @Component
+ class TaskBoard {
+-    private static final Comparator<Task> DISPLAY_ORDER =
+-            Comparator.comparingInt(Task::position).thenComparingLong(Task::id);
+-
+     private final Map<Long, Task> tasks = new HashMap<>();
+     private long nextId = 1;
+ 
+@@ -23,7 +19,7 @@ class TaskBoard {
+     }
+ 
+     synchronized List<Task> list() {
+-        return tasks.values().stream().sorted(DISPLAY_ORDER).toList();
++        return tasks.values().stream().sorted(TaskOrder.DISPLAY).toList();
+     }
+ 
+     synchronized Optional<Task> find(long id) {
+diff --git a/src/main/java/org/example/taskboard/TaskOrder.java b/src/main/java/org/example/taskboard/TaskOrder.java
+new file mode 100644
+index 0000000..467fdfe
+--- /dev/null
++++ b/src/main/java/org/example/taskboard/TaskOrder.java
+@@ -0,0 +1,10 @@
++package org.example.taskboard;
++
++import java.util.Comparator;
++
++final class TaskOrder {
++    static final Comparator<Task> DISPLAY = Comparator.comparingInt(Task::position)
++            .thenComparingLong(Task::id);
++
++    private TaskOrder() {}
++}
+diff --git a/src/test/java/org/example/taskboard/TaskControllerTest.java b/src/test/java/org/example/taskboard/TaskControllerTest.java
+index 41a7601..4b90914 100644
+--- a/src/test/java/org/example/taskboard/TaskControllerTest.java
++++ b/src/test/java/org/example/taskboard/TaskControllerTest.java
+@@ -65,6 +65,17 @@ class TaskControllerTest {
+                         """));
+     }
+ 
++    @Test
++    @DirtiesContext
++    void ordersEqualPositionsByIdRegardlessOfTitleOrStatus() throws Exception {
++        create("Ящики", 0, "OPEN");
++        create("Афиши", 0, "DONE");
++
++        mvc.perform(get("/api/tasks"))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$[*].id", contains(1, 2)));
++    }
++
+     @Test
+     void rejectsUnknownQueryParameters() throws Exception {
+         mvc.perform(get("/api/tasks").queryParam("extra", "1")).andExpect(status().isBadRequest());

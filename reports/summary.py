@@ -2,7 +2,7 @@
 
 from collections import Counter
 
-from runner.contracts import read
+from runner.contracts import TITLES, read
 
 
 def summary(directory):
@@ -14,18 +14,20 @@ def summary(directory):
         try:
             row = read(folder / "run.json")
             source, status = row["adapter"], row["status"]
-            if (source not in ("codex", "patch", "fixture") or row["task_id"] != "F01"
+            if (source not in ("codex", "patch", "fixture") or row["task_id"] not in TITLES
                     or status not in ("PASS", "FAIL", "ERROR") or row["run_id"] != folder.name):
                 raise ValueError()
         except (OSError, KeyError, TypeError, ValueError):
             unknown += 1
             continue
-        groups.setdefault(source, Counter())[status] += 1
-    lines = ["F01 · локальные попытки, включая повторы и ошибки среды"]
-    for source, counts in sorted(groups.items()):
+        groups.setdefault((row["task_id"], source, row.get("profile_id", "")), Counter())[status] += 1
+    lines = ["Локальные попытки, включая повторы и ошибки среды"]
+    for (task, source, profile), counts in sorted(groups.items()):
+        if profile:
+            source += "/" + profile
         total = sum(counts.values())
         rate = counts["PASS"] / total
-        lines.append(f"{source}: PASS {counts['PASS']}/{total} ({rate:.1%}), "
+        lines.append(f"{task} · {source}: PASS {counts['PASS']}/{total} ({rate:.1%}), "
                      f"FAIL {counts['FAIL']}, ERROR {counts['ERROR']}")
     if not groups:
         lines.append("Завершённых попыток пока нет.")

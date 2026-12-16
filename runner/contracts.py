@@ -2,6 +2,7 @@
 
 import json
 import re
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,7 +18,11 @@ def read(path):
 
 
 def write(path, value):
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    # Читатель видит либо целую запись, либо пропуск после прерывания процесса.
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as f:
+        json.dump(value, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    Path(f.name).replace(path)
 
 
 def _check(rule, value, path):
@@ -54,8 +59,33 @@ def validate(name, record):
     return record
 
 
-def load_task():
-    return validate("task", read(ROOT / "tasks/F01/task.json"))
+TITLES = {"F01": "Фильтр задач", "D01": "Пустое название", "R01": "Порядок на доске",
+          "B01": "Завершённая задача"}
+
+
+# Состав приёмки задаётся независимо от фактически выполненных проверок.
+REQUIRED_CHECKS = {
+    "F01": tuple(("clean create list filter order open empty unknown blank duplicate "
+                  "extra mixed unchanged read update in_progress openapi").split()),
+    "D01": tuple(("clean missing_title null_title number_title empty_title whitespace "
+                  "nbsp figure_space narrow_space separators no_write inner_spaces "
+                  "edges").split()),
+    "R01": tuple(("clean last_position middle_position zero_position bounds change "
+                  "after_change same_position tie_ids extra structure").split()),
+    "B01": tuple(("clean new_open new_progress new_done keep_open start_work "
+                  "keep_progress back_to_open finish_open finish_progress repeat_done "
+                  "reopen resume bad_status bad_id missing bad_body after_conflict "
+                  "conflict_doc").split()),
+}
+
+
+def load_task(task_id="F01"):
+    if task_id not in TITLES:
+        raise ValueError("Неизвестное задание")
+    task = validate("task", read(ROOT / "tasks" / task_id / "task.json"))
+    if task["id"] != task_id:
+        raise ValueError("Идентификатор задания не совпадает с каталогом")
+    return task
 
 
 def assignment(task):

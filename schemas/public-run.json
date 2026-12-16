@@ -3,24 +3,125 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "schema_version", "task_id", "task_version", "grader_version", "adapter",
-    "status", "reason", "checks", "duration_ms", "files_changed"
+    "schema_version",
+    "task_id",
+    "task_version",
+    "grader_version",
+    "adapter",
+    "status",
+    "reason",
+    "checks",
+    "duration_ms",
+    "files_changed"
   ],
   "properties": {
-    "schema_version": {"const": 2},
-    "task_id": {"const": "F01"},
-    "task_version": {"type": "string", "pattern": "^[0-9]{1,3}[.][0-9]{1,3}$"},
-    "grader_version": {"type": "string", "pattern": "^[0-9]{1,3}[.][0-9]{1,3}$"},
-    "profile_version": {"type": "string", "pattern": "^[0-9]{1,3}[.][0-9]{1,3}$"},
-    "adapter": {"enum": ["fixture", "patch", "codex"]},
-    "status": {"enum": ["PASS", "FAIL", "ERROR"]},
+    "schema_version": {
+      "const": 2
+    },
+    "task_id": {
+      "enum": [
+        "F01",
+        "D01",
+        "R01",
+        "B01"
+      ]
+    },
+    "task_version": {
+      "type": "string",
+      "pattern": "^[0-9]{1,3}[.][0-9]{1,3}$"
+    },
+    "grader_version": {
+      "type": "string",
+      "pattern": "^[0-9]{1,3}[.][0-9]{1,3}$"
+    },
+    "profile_version": {
+      "type": "string",
+      "pattern": "^[0-9]{1,3}[.][0-9]{1,3}$"
+    },
+    "adapter": {
+      "enum": [
+        "fixture",
+        "patch",
+        "codex"
+      ]
+    },
+    "status": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "ERROR"
+      ]
+    },
     "reason": {
       "enum": [
-        "ok", "environment", "incomplete", "build", "timeout", "cancelled",
-        "refused", "policy", "invalid_patch", "adapter", "auth", "budget",
-        "clean", "create", "list", "filter", "order", "open", "empty",
-        "unknown", "blank", "duplicate", "extra", "mixed", "unchanged",
-        "read", "update", "in_progress", "openapi"
+        "ok",
+        "environment",
+        "incomplete",
+        "build",
+        "timeout",
+        "cancelled",
+        "refused",
+        "policy",
+        "invalid_patch",
+        "adapter",
+        "auth",
+        "budget",
+        "clean",
+        "create",
+        "list",
+        "filter",
+        "order",
+        "open",
+        "empty",
+        "unknown",
+        "blank",
+        "duplicate",
+        "extra",
+        "mixed",
+        "unchanged",
+        "read",
+        "update",
+        "in_progress",
+        "openapi",
+        "missing_title",
+        "null_title",
+        "number_title",
+        "empty_title",
+        "whitespace",
+        "nbsp",
+        "figure_space",
+        "narrow_space",
+        "separators",
+        "no_write",
+        "inner_spaces",
+        "edges",
+        "last_position",
+        "middle_position",
+        "zero_position",
+        "bounds",
+        "change",
+        "after_change",
+        "same_position",
+        "tie_ids",
+        "structure",
+        "new_open",
+        "new_progress",
+        "new_done",
+        "keep_open",
+        "start_work",
+        "keep_progress",
+        "back_to_open",
+        "finish_open",
+        "finish_progress",
+        "repeat_done",
+        "reopen",
+        "resume",
+        "bad_status",
+        "bad_id",
+        "missing",
+        "bad_body",
+        "after_conflict",
+        "conflict_doc"
       ]
     },
     "checks": {
@@ -28,26 +129,116 @@
       "minItems": 0,
       "items": {
         "type": "object",
-        "required": ["id", "passed"],
+        "required": [
+          "id",
+          "passed"
+        ],
         "additionalProperties": false,
         "properties": {
           "id": {
             "enum": [
-              "clean", "create", "list", "filter", "order", "open", "empty",
-              "unknown", "blank", "duplicate", "extra", "mixed", "unchanged",
-              "read", "update", "in_progress", "openapi"
+              "clean",
+              "create",
+              "list",
+              "filter",
+              "order",
+              "open",
+              "empty",
+              "unknown",
+              "blank",
+              "duplicate",
+              "extra",
+              "mixed",
+              "unchanged",
+              "read",
+              "update",
+              "in_progress",
+              "openapi",
+              "missing_title",
+              "null_title",
+              "number_title",
+              "empty_title",
+              "whitespace",
+              "nbsp",
+              "figure_space",
+              "narrow_space",
+              "separators",
+              "no_write",
+              "inner_spaces",
+              "edges",
+              "last_position",
+              "middle_position",
+              "zero_position",
+              "bounds",
+              "change",
+              "after_change",
+              "same_position",
+              "tie_ids",
+              "structure",
+              "new_open",
+              "new_progress",
+              "new_done",
+              "keep_open",
+              "start_work",
+              "keep_progress",
+              "back_to_open",
+              "finish_open",
+              "finish_progress",
+              "repeat_done",
+              "reopen",
+              "resume",
+              "bad_status",
+              "bad_id",
+              "missing",
+              "bad_body",
+              "after_conflict",
+              "conflict_doc"
             ]
           },
-          "passed": {"type": "boolean"}
+          "passed": {
+            "type": "boolean"
+          }
         }
       }
     },
-    "files_changed": {"type": "integer", "minimum": 0},
-    "duration_ms": {"type": "integer", "minimum": 0},
-    "agent_ms": {"type": "integer", "minimum": 0},
-    "checks_ms": {"type": "integer", "minimum": 0},
-    "input_tokens": {"type": "integer", "minimum": 0},
-    "output_tokens": {"type": "integer", "minimum": 0},
-    "cost_usd": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?$"}
+    "files_changed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "agent_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "checks_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "input_tokens": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "output_tokens": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "cost_usd": {
+      "type": "string",
+      "pattern": "^[0-9]+(\\.[0-9]+)?$"
+    },
+    "profile_id": {
+      "enum": [
+        "developer",
+        "focused",
+        "guided"
+      ]
+    },
+    "prompt_bytes": {
+      "type": "integer",
+      "minimum": 0
+    }
   }
 }

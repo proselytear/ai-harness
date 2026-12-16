@@ -1,4 +1,4 @@
-"""Сборка F01 без сети и приёмка из отдельного контейнера."""
+"""Сборка приложения без сети и приёмка из отдельного контейнера."""
 
 import hashlib
 import io
@@ -12,7 +12,7 @@ import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
-from .contracts import ROOT
+from .contracts import ROOT, TITLES
 from .source import digest, lock, unpack
 
 SANDBOX = ROOT / "sandbox"
@@ -122,30 +122,51 @@ def _log(name, filename, output):
     (output / filename).write_bytes(result.stdout)
 
 
-def _check(name, checks, seconds):
+def _structure(image, workspace):
+    directory = workspace / "src/main/java/org/example/taskboard"
+    files = [(f, directory / f) for f in ("TaskBoard.java", "TaskOrder.java")]
+    passed = False
+    if all(path.is_file() for _, path in files):
+        bundle = _bundle([*files, ("Structure.java", SANDBOX / "Structure.java")])
+        with _container("none", 384, 32) as (_, flags):
+            result = _docker(*flags, "-i", "--entrypoint=sh", image, "-ec",
+                             "tar xf - && exec java -Xmx192m Structure.java",
+                             data=bundle, timeout=30)
+        if result.stdout.strip() not in (b"PASS", b"FAIL"):
+            raise Incomplete("Нет результата проверки структуры")
+        passed = result.stdout.strip() == b"PASS"
+    return dict(id="structure", passed=passed, expected="TaskOrder.DISPLAY в TaskBoard.list()",
+                actual="Компаратор вынесен" if passed else "Проверьте TaskOrder, чтение id, поле DISPLAY и вызов sorted")
+
+
+def _check(name, checks, seconds, task_id):
     with _container("container:" + name, 192, 16) as (_, flags):
         result = _docker(*flags, "-i", PYTHON, "sh", "-ec",
-                         "tar xf - && exec python -B grade.py " + str(int(seconds)),
+                         "tar xf - && exec python -B grade.py " + str(int(seconds)) + " " + task_id,
                          data=checks, timeout=seconds + 30, check=False)
         if result.returncode == 22:
             raise TimeoutError("Не дождались ответа приложения")
         if result.returncode == 23:
             raise Incomplete("Приложение прервало HTTP-запрос")
         if result.returncode:
-            raise RuntimeError("Ошибка контейнера проверки F01")
+            raise RuntimeError("Ошибка контейнера проверки")
         return json.loads(result.stdout)
 
 
-def evaluate(image: str, workspace: Path, output: Path, limits: dict) -> list[dict]:
+def evaluate(image: str, workspace: Path, output: Path, limits: dict, task_id="F01") -> list[dict]:
     """Получить те же проверки, что в демонстрации, для новой копии приложения."""
+    if task_id not in TITLES:
+        raise ValueError("Нет такого задания")
     output.mkdir(parents=True, exist_ok=True)
     api = workspace / "openapi.yaml"
     sources = [(p.relative_to(workspace).as_posix(), p)
                for p in (workspace / "src").rglob("*") if not p.is_dir()]
     build = _bundle([*sources, ("openapi.yaml", api)])
+    modules = ["__init__", "filter"]
+    if task_id != "F01":
+        modules.extend(("board", task_id.lower()))
     checks = _bundle([("openapi.yaml", api), ("grade.py", SANDBOX / "grade.py"),
-                      ("graders/__init__.py", ROOT / "graders/__init__.py"),
-                      ("graders/filter.py", ROOT / "graders/filter.py")])
+                      *((f"graders/{m}.py", ROOT / f"graders/{m}.py") for m in modules)])
     with _container("none", 1536, 384) as (name, flags):
         _docker(*flags, "-d", image)
         result = _docker("exec", "-i", name, "sh", "/opt/base/build.sh",
@@ -154,11 +175,14 @@ def evaluate(image: str, workspace: Path, output: Path, limits: dict) -> list[di
         if result.returncode in (20, 21):
             raise CandidateError("Проверьте сборку и тесты приложения в build.log")
         if result.returncode:
-            raise RuntimeError("Ошибка контейнера сборки F01")
+            raise RuntimeError("Ошибка контейнера сборки")
         _docker("exec", "-d", name, "sh", "-ec",
                 "exec java -jar /tmp/app/target/task-board.jar "
                 "--server.address=127.0.0.1 --server.port=8080 >/tmp/spring.log 2>&1")
         try:
-            return _check(name, checks, limits["start_seconds"])
+            rows = _check(name, checks, limits["start_seconds"], task_id)
         finally:
             _log(name, "spring.log", output)
+    if task_id == "R01":
+        rows.append(_structure(image, workspace))
+    return rows

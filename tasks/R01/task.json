@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "R01",
+  "version": "1.0",
+  "source": "app",
+  "grader_version": "1.0",
+  "brief": "Вынесите правило сортировки из TaskBoard в отдельный файл TaskOrder.java в том же пакете. Объявите final class TaskOrder с доступом внутри пакета и полем static final Comparator<Task> DISPLAY. Удалите прежний компаратор из TaskBoard. В TaskBoard.list() примените .sorted(TaskOrder.DISPLAY). Сохраните поведение GET /api/tasks. Позиции от 0 до 2147483647 идут по возрастанию, при равенстве сравниваются числовые ID по возрастанию. В TaskOrder обращайтесь к ID через Task::id или вызов id(). Смена статуса на порядок не влияет. Сохраните поля задач и отказ при неизвестных параметрах. Добавьте тест сортировки.",
+  "allowed_paths": [
+    "src/main/java/",
+    "src/test/java/",
+    "openapi.yaml"
+  ],
+  "limits": {
+    "build_seconds": 300,
+    "start_seconds": 45
+  }
+}

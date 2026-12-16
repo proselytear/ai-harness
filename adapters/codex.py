@@ -1,6 +1,8 @@
 """Один явный вызов Codex CLI. Вход и выход содержат только текст."""
 
 import difflib
+import hashlib
+import tempfile
 import json
 import os
 import shutil
@@ -11,9 +13,22 @@ from pathlib import Path
 
 from runner.contracts import ROOT, assignment, read
 from runner.policy import Rejected, permitted
-from runner.source import digest
 
-PROFILE = ROOT / "profiles/developer.json"
+PROFILES = ("developer", "focused", "guided")
+
+
+def profile_path(name):
+    if name not in PROFILES:
+        raise ValueError("Нет такого профиля разработчика")
+    return ROOT / "profiles" / (name + ".json")
+
+
+def context_files(source, mode):
+    if mode == "all":
+        return source
+    if mode == "main":
+        return {key: value for key, value in source.items() if not key.startswith("src/test/")}
+    raise ValueError("Неизвестный состав контекста")
 
 
 def sources(workspace):
@@ -95,20 +110,26 @@ def capture_events(path, record):
 class CodexAdapter:
     name = "codex"
 
-    def __init__(self, model=None):
+    def __init__(self, model=None, profile="developer"):
         self.model = model
-        self.profile = read(PROFILE)
+        self.profile_id = profile
+        raw = profile_path(profile).read_bytes()
+        self.profile_digest = hashlib.sha256(raw).hexdigest()
+        self.profile = json.loads(raw)
+        if self.profile["context"] not in ("all", "main"):
+            raise ValueError("Неизвестный состав контекста")
         self.env = {key: os.environ[key] for key in
                     ("HOME", "PATH", "LANG", "LC_ALL", "TMPDIR", "CODEX_HOME") if key in os.environ}
 
     def preflight(self, record):
+        record.update(profile_id=self.profile_id, profile_version=self.profile["version"],
+                      profile_sha256=self.profile_digest, model=self.model or "cli-default",
+                      invocations=0)
         self.cli = shutil.which("codex")
         if not self.cli:
             raise Rejected("auth", "Не найден codex. Установите Codex CLI и выполните codex login.")
-        record.update(profile_version=self.profile["version"], profile_sha256=digest(PROFILE),
-                      model=self.model or "cli-default", invocations=0)
         if self.profile["max_invocations"] != 1:
-            raise Rejected("budget", "Профиль F01 допускает один вызов CLI.")
+            raise Rejected("budget", "Профиль допускает один вызов CLI.")
         for args in (["--version"], ["login", "status"]):
             result = subprocess.run([self.cli, *args], env=self.env, capture_output=True,
                                     stdin=subprocess.DEVNULL, timeout=15)
@@ -122,8 +143,14 @@ class CodexAdapter:
             raise Rejected("budget", "Лимит вызовов исчерпан.")
         source = sources(workspace)
         prompt = json.dumps({"role": self.profile["role"], "instructions": self.profile["instructions"],
-                             "task": assignment(task), "files": source}, ensure_ascii=False).encode()
-        # Оба пути для CLI временные. Соседние проекты и каталоги стенда не нужны.
+                             "task": assignment(task), "files": context_files(
+                                 source, self.profile["context"])}, ensure_ascii=False).encode()
+        record.update(prompt_bytes=len(prompt), prompt_sha256=hashlib.sha256(prompt).hexdigest())
+        # В рабочем каталоге CLI нет исключённых из контекста файлов.
+        with tempfile.TemporaryDirectory(prefix="board-cli-") as tmp:
+            return self._invoke(Path(tmp), source, prompt, output, record)
+
+    def _invoke(self, workspace, source, prompt, output, record):
         schema = workspace / "edits.schema.json"
         schema.write_bytes((ROOT / "schemas/edits.json").read_bytes())
         response = workspace / "response.json"

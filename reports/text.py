@@ -1,6 +1,7 @@
 """Подписи к проверкам и общий для JSON и HTML набор метрик."""
 
-from graders.filter import CHECK_IDS
+from graders import b01, d01, r01
+from runner.contracts import TITLES, REQUIRED_CHECKS
 
 
 SOURCES = {"fixture": "Контрольный патч", "patch": "Патч из файла", "codex": "Codex CLI"}
@@ -40,10 +41,19 @@ LABELS = {
 }
 
 
+BY_TASK = {"F01": LABELS, "D01": d01.LABELS, "B01": b01.LABELS,
+           "R01": {**r01.LABELS, "structure": "Использование TaskOrder.DISPLAY в TaskBoard.list()"}}
+
+
+def title(data):
+    return data["task_id"] + ". " + TITLES[data["task_id"]]
+
+
 def explanation(data):
+    labels = BY_TASK[data["task_id"]]
     reason = data["reason"]
-    if reason in LABELS and data["checks"]:
-        return f"Не прошла проверка «{LABELS[reason]}»."
+    if reason in labels and data["checks"]:
+        return f"Не прошла проверка «{labels[reason]}»."
     return REASONS.get(reason, "Проверка не завершена.")
 
 
@@ -51,9 +61,10 @@ def metrics(data):
     checks = data["checks"]
     passed = sum(row["passed"] for row in checks)
     return [
-        ("Пройдено проверок", f"{passed} из {len(CHECK_IDS)}" if checks else "нет результатов"),
+        ("Пройдено проверок", f"{passed} из {len(REQUIRED_CHECKS[data['task_id']])}" if checks else "нет результатов"),
         ("Изменено файлов", data["files_changed"]),
         ("Весь запуск, мс", data["duration_ms"]),
+        *([("Запрос, байт", data["prompt_bytes"])] if "prompt_bytes" in data else []),
         ("Работа агента, мс", data.get("agent_ms", "нет данных")),
         ("Проверки, мс", data.get("checks_ms", "нет данных")),
         ("Входные токены", data.get("input_tokens", "нет данных")),
@@ -65,13 +76,14 @@ def metrics(data):
 def versions(data):
     parts = [f"Задание {data['task_version']}", f"проверки {data['grader_version']}"]
     if "profile_version" in data:
-        parts.append(f"профиль {data['profile_version']}")
+        profile = data.get("profile_id", "")
+        parts.append(f"профиль {profile} {data['profile_version']}".replace("  ", " "))
     return " · ".join(parts)
 
 
 def markdown(data):
     lines = [
-        "# F01. Фильтр задач", "", versions(data), "",
+        "# " + title(data), "", versions(data), "",
         f"{SOURCES[data['adapter']]} · **{data['status']}** / `{data['reason']}`",
         "", explanation(data), "", "| Показатель | Значение |", "| --- | ---: |",
     ]
@@ -81,5 +93,5 @@ def markdown(data):
         for row in data["checks"]:
             key = row["id"]
             outcome = "PASS" if row["passed"] else "**FAIL**"
-            lines.append(f"| {key} | {LABELS[key]} | {outcome} |")
+            lines.append(f"| {key} | {BY_TASK[data['task_id']][key]} | {outcome} |")
     return "\n".join(lines) + "\n"

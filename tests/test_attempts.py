@@ -84,7 +84,8 @@ class AttemptsTest(unittest.TestCase):
 
     def execute(self, adapter, error=None):
         target = self.root / "attempts"
-        def evaluate(image, workspace, output, limits):
+        def evaluate(image, workspace, output, limits, task_id):
+            self.assertEqual(task_id, "F01")
             self.dirs.append(workspace)
             self.assertEqual(set(x.name for x in workspace.iterdir()), {"openapi.yaml"})
             self.assertEqual(read(workspace / "openapi.yaml"), {"example": 1})

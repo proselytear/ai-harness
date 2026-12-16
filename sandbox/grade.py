@@ -6,7 +6,7 @@ import time
 from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 
-from graders.filter import evaluate
+from importlib import import_module
 
 
 def wait_for_boot(seconds):
@@ -26,6 +26,8 @@ def wait_for_boot(seconds):
 
 
 if __name__ == "__main__":
+    module = {"F01": "filter", "D01": "d01", "R01": "r01", "B01": "b01"}[sys.argv[2]]
+    evaluate = import_module("graders." + module).evaluate
     wait_for_boot(int(sys.argv[1]))
     try:
         checks = evaluate("http://127.0.0.1:8080", Path("openapi.yaml"))

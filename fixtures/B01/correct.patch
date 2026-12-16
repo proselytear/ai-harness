@@ -1,0 +1,85 @@
+diff --git a/openapi.yaml b/openapi.yaml
+index a6e286c..f81a1cd 100644
+--- a/openapi.yaml
++++ b/openapi.yaml
+@@ -62,7 +62,8 @@
+         "responses": {
+           "200": {"$ref": "#/components/responses/Task"},
+           "400": {"$ref": "#/components/responses/BadRequest"},
+-          "404": {"$ref": "#/components/responses/NotFound"}
++          "404": {"$ref": "#/components/responses/NotFound"},
++          "409": {"description": "У завершённой задачи нельзя изменить статус. Повтор DONE разрешён."}
+         }
+       }
+     },
+diff --git a/src/main/java/org/example/taskboard/TaskBoard.java b/src/main/java/org/example/taskboard/TaskBoard.java
+index 54425ce..0019194 100644
+--- a/src/main/java/org/example/taskboard/TaskBoard.java
++++ b/src/main/java/org/example/taskboard/TaskBoard.java
+@@ -10,6 +10,8 @@ import org.springframework.stereotype.Component;
+ 
+ @Component
+ class TaskBoard {
++    static final class ReopenDenied extends IllegalStateException {}
++
+     private static final Comparator<Task> DISPLAY_ORDER =
+             Comparator.comparingInt(Task::position).thenComparingLong(Task::id);
+ 
+@@ -31,7 +33,11 @@ class TaskBoard {
+     }
+ 
+     synchronized Optional<Task> changeStatus(long id, Status status) {
+-        return Optional.ofNullable(tasks.computeIfPresent(id,
+-                (key, task) -> new Task(key, task.title(), task.position(), status)));
++        return Optional.ofNullable(tasks.computeIfPresent(id, (key, task) -> {
++            if (task.status() == Status.DONE && status != Status.DONE) {
++                throw new ReopenDenied();
++            }
++            return new Task(key, task.title(), task.position(), status);
++        }));
+     }
+ }
+diff --git a/src/main/java/org/example/taskboard/TaskController.java b/src/main/java/org/example/taskboard/TaskController.java
+index a7f6d89..3188fe6 100644
+--- a/src/main/java/org/example/taskboard/TaskController.java
++++ b/src/main/java/org/example/taskboard/TaskController.java
+@@ -52,7 +52,11 @@ class TaskController {
+ 
+     @PatchMapping("/{id}/status")
+     Task changeStatus(@PathVariable long id, @Valid @RequestBody ChangeStatus request) {
+-        return board.changeStatus(id, request.status())
+-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
++        try {
++            return board.changeStatus(id, request.status())
++                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
++        } catch (TaskBoard.ReopenDenied ex) {
++            throw new ResponseStatusException(HttpStatus.CONFLICT);
++        }
+     }
+ }
+diff --git a/src/test/java/org/example/taskboard/TaskControllerTest.java b/src/test/java/org/example/taskboard/TaskControllerTest.java
+index 41a7601..83934cf 100644
+--- a/src/test/java/org/example/taskboard/TaskControllerTest.java
++++ b/src/test/java/org/example/taskboard/TaskControllerTest.java
+@@ -65,6 +65,21 @@ class TaskControllerTest {
+                         """));
+     }
+ 
++    @Test
++    @DirtiesContext
++    void cannotReopenCompletedTask() throws Exception {
++        create("Плакаты", 0, "DONE");
++        mvc.perform(patch("/api/tasks/1/status").contentType(APPLICATION_JSON)
++                        .content("""
++                                {"status":"OPEN"}
++                                """))
++                .andExpect(status().isConflict());
++
++        mvc.perform(get("/api/tasks/1"))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$.status").value("DONE"));
++    }
++
+     @Test
+     void rejectsUnknownQueryParameters() throws Exception {
+         mvc.perform(get("/api/tasks").queryParam("extra", "1")).andExpect(status().isBadRequest());

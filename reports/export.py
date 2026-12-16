@@ -19,7 +19,7 @@ def public_record(record):
     data["checks"] = [
         {"id": row["id"], "passed": row["passed"]} for row in record["checks"]
     ]
-    for key in ("profile_version", "agent_ms", "checks_ms", "input_tokens", "output_tokens"):
+    for key in ("profile_id", "profile_version", "prompt_bytes", "agent_ms", "checks_ms", "input_tokens", "output_tokens"):
         if record.get(key) is not None:
             data[key] = record[key]
     price = record.get("cost_usd")

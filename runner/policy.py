@@ -1,4 +1,4 @@
-"""Проверка текстового патча F01 через отдельный индекс Git."""
+"""Проверка текстового патча через отдельный индекс Git."""
 
 import os
 import re
@@ -48,7 +48,7 @@ def apply_patch(workspace: Path, data: bytes):
                                   capture_output=True, timeout=15)
             if proc.returncode:
                 if args[0] == "apply":
-                    raise Rejected("invalid_patch", "Патч не применяется к исходной версии F01.")
+                    raise Rejected("invalid_patch", "Патч не применяется к исходной версии приложения.")
                 raise RuntimeError(f"Ошибка подготовки индекса Git ({args[0]}).")
             return proc.stdout
 

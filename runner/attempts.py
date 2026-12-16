@@ -15,7 +15,7 @@ from adapters.base import Adapter
 from reports.export import write_reports
 from .application import build_problem
 from . import isolation
-from .contracts import ROOT, write
+from .contracts import ROOT, REQUIRED_CHECKS, write
 from .demo import verdict
 from .policy import MAX_PATCH, Rejected, apply_patch
 from .source import lock, snapshot, unpack
@@ -34,11 +34,11 @@ def _interrupt(signum, frame):
     raise KeyboardInterrupt
 
 
-def run(adapter: Adapter, task, destination):
+def run(adapter: Adapter, task, destination, *, run_id=None, environment=None):
     spec = lock()
     rev = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True)
     state = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True)
-    run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-") + uuid.uuid4().hex[:12]
+    run_id = run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-") + uuid.uuid4().hex[:12]
     output = destination / run_id
     output.mkdir(parents=True, mode=0o700)
     record = dict(schema_version=2, run_id=run_id, task_id=task["id"], task_version=task["version"],
@@ -49,14 +49,19 @@ def run(adapter: Adapter, task, destination):
                   checks=[], files=[], patch_sha256=None, input_tokens=None, output_tokens=None,
                   cost_usd=None, agent_ms=None, checks_ms=None, profile_version=None,
                   profile_sha256=None, status="ERROR", reason="environment")
-    print(f"F01 · {adapter.name} · {output}", flush=True)
+    print(f"{task['id']} · {adapter.name} · {output}", flush=True)
     data = b""
     previous = signal.signal(signal.SIGTERM, _interrupt)
     try:
         with measure(record, "duration_ms"):
             adapter.preflight(record)
             archive = snapshot(spec, ROOT / ".cache")
-            if adapter.name == "codex":
+            if environment:
+                record["image"] = environment["image"]
+                if adapter.name == "codex" and (record["cli_version"] != environment["cli_version"]
+                        or record["profile_sha256"] != environment["profile_hashes"][record["profile_id"]]):
+                    raise ValueError("Изменились версия CLI или профиль")
+            elif adapter.name == "codex":
                 # До платного запроса проверяем возможность независимой приёмки.
                 record["image"] = isolation.prepare(archive)
             with tempfile.TemporaryDirectory(prefix="f01-agent-") as tmp:
@@ -79,8 +84,8 @@ def run(adapter: Adapter, task, destination):
                 if "image" not in record:
                     record["image"] = isolation.prepare(archive)
                 with measure(record, "checks_ms"):
-                    checks = isolation.evaluate(record["image"], clean, output, task["limits"])
-                    result = verdict(run_id, adapter.name, checks)
+                    checks = isolation.evaluate(record["image"], clean, output, task["limits"], task["id"])
+                    result = verdict(run_id, adapter.name, checks, required=REQUIRED_CHECKS[task["id"]])
                     record.update(status=result["status"], reason=result["reason"], checks=checks)
     except Rejected as exc:
         record["reason"] = exc.reason
@@ -94,10 +99,11 @@ def run(adapter: Adapter, task, destination):
         print(build_problem(log) if log.exists() and not (output / "spring.log").exists()
               else str(exc), file=sys.stderr)
     except (TimeoutError, subprocess.TimeoutExpired):
-        record["reason"] = "timeout"
+        record.update(status="ERROR", reason="timeout")
     except KeyboardInterrupt:
-        record["reason"] = "cancelled"
+        record.update(status="ERROR", reason="cancelled")
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+        record.update(status="ERROR", reason="environment")
         print(f"Проверьте среду запуска: {exc}", file=sys.stderr)
     finally:
         signal.signal(signal.SIGTERM, previous)
