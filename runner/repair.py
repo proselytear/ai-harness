@@ -42,7 +42,10 @@ def allowed(task):
     paths = [MAIN + f + ".java" for f in files[task]]
     if task in ("B01", "F01"):
         paths.append("openapi.yaml")
-    return [*paths, test_path(task)]
+    spec = load_repair(task)
+    if spec["allowed_paths"] != [*paths, TEST + spec["test"]]:
+        raise ValueError("Разрешённые пути задания расходятся с правилами стенда")
+    return spec["allowed_paths"]
 
 
 def assignment(task):

@@ -1,0 +1,515 @@
+{
+  "schema_version": 2,
+  "experiment": "repair",
+  "mode": "fixtures",
+  "repeat": 2,
+  "app_commit": "7c457d057b647ebfd56d86c6283e6bbc4c1bc3c0",
+  "harness_commit": "4bf2904bd7c7faf79f39cdbf64b776ced072a447",
+  "profile_hashes": {
+    "developer": "cbd4d4c2df9626d65ebb6e13e8f4c07dbea6a22e2b02fd7c773fd952e262597b"
+  },
+  "calibration_ms": {
+    "sum": 251646,
+    "n": 4
+  },
+  "groups": [
+    {
+      "task": "D01",
+      "variant": "signal",
+      "planned": 2,
+      "completed": 2,
+      "passed": 1,
+      "failed": 1,
+      "errors": 0,
+      "missing": 0,
+      "timeouts": 0,
+      "interrupted": 0,
+      "diagnostic_passed": 2,
+      "holdout_failed": 1,
+      "partial": 1,
+      "behavior_passed": 1,
+      "verified": 2,
+      "weak": 0,
+      "test_missing": 0,
+      "invalid": 0,
+      "test_errors": 0,
+      "unknown": 0,
+      "review": {
+        "reviewed": 1,
+        "accepted": 0,
+        "returned": 0,
+        "revised": 1,
+        "added": 1,
+        "removed": 1,
+        "minutes": 0
+      },
+      "agent_ms": {
+        "median": null,
+        "n": 0
+      },
+      "checks_ms": {
+        "median": 31189.0,
+        "n": 2
+      },
+      "duration_ms": {
+        "median": 31189.0,
+        "n": 2
+      },
+      "input_tokens": {
+        "sum": null,
+        "n": 0
+      },
+      "output_tokens": {
+        "sum": null,
+        "n": 0
+      },
+      "cost_usd": {
+        "sum": null,
+        "n": 0
+      }
+    },
+    {
+      "task": "D01",
+      "variant": "example",
+      "planned": 2,
+      "completed": 2,
+      "passed": 1,
+      "failed": 1,
+      "errors": 0,
+      "missing": 0,
+      "timeouts": 0,
+      "interrupted": 0,
+      "diagnostic_passed": 2,
+      "holdout_failed": 0,
+      "partial": 0,
+      "behavior_passed": 2,
+      "verified": 1,
+      "weak": 1,
+      "test_missing": 0,
+      "invalid": 0,
+      "test_errors": 0,
+      "unknown": 0,
+      "review": {
+        "reviewed": 1,
+        "accepted": 1,
+        "returned": 0,
+        "revised": 0,
+        "added": 0,
+        "removed": 0,
+        "minutes": 0
+      },
+      "agent_ms": {
+        "median": null,
+        "n": 0
+      },
+      "checks_ms": {
+        "median": 33856.5,
+        "n": 2
+      },
+      "duration_ms": {
+        "median": 33856.5,
+        "n": 2
+      },
+      "input_tokens": {
+        "sum": null,
+        "n": 0
+      },
+      "output_tokens": {
+        "sum": null,
+        "n": 0
+      },
+      "cost_usd": {
+        "sum": null,
+        "n": 0
+      }
+    },
+    {
+      "task": "B01",
+      "variant": "signal",
+      "planned": 2,
+      "completed": 2,
+      "passed": 1,
+      "failed": 1,
+      "errors": 0,
+      "missing": 0,
+      "timeouts": 0,
+      "interrupted": 0,
+      "diagnostic_passed": 2,
+      "holdout_failed": 1,
+      "partial": 1,
+      "behavior_passed": 1,
+      "verified": 2,
+      "weak": 0,
+      "test_missing": 0,
+      "invalid": 0,
+      "test_errors": 0,
+      "unknown": 0,
+      "review": {
+        "reviewed": 0,
+        "accepted": 0,
+        "returned": 0,
+        "revised": 0,
+        "added": null,
+        "removed": null,
+        "minutes": null
+      },
+      "agent_ms": {
+        "median": null,
+        "n": 0
+      },
+      "checks_ms": {
+        "median": 27251.0,
+        "n": 2
+      },
+      "duration_ms": {
+        "median": 27251.0,
+        "n": 2
+      },
+      "input_tokens": {
+        "sum": null,
+        "n": 0
+      },
+      "output_tokens": {
+        "sum": null,
+        "n": 0
+      },
+      "cost_usd": {
+        "sum": null,
+        "n": 0
+      }
+    },
+    {
+      "task": "B01",
+      "variant": "example",
+      "planned": 2,
+      "completed": 2,
+      "passed": 1,
+      "failed": 1,
+      "errors": 0,
+      "missing": 0,
+      "timeouts": 0,
+      "interrupted": 0,
+      "diagnostic_passed": 2,
+      "holdout_failed": 0,
+      "partial": 0,
+      "behavior_passed": 2,
+      "verified": 1,
+      "weak": 1,
+      "test_missing": 0,
+      "invalid": 0,
+      "test_errors": 0,
+      "unknown": 0,
+      "review": {
+        "reviewed": 0,
+        "accepted": 0,
+        "returned": 0,
+        "revised": 0,
+        "added": null,
+        "removed": null,
+        "minutes": null
+      },
+      "agent_ms": {
+        "median": null,
+        "n": 0
+      },
+      "checks_ms": {
+        "median": 33142.5,
+        "n": 2
+      },
+      "duration_ms": {
+        "median": 33142.5,
+        "n": 2
+      },
+      "input_tokens": {
+        "sum": null,
+        "n": 0
+      },
+      "output_tokens": {
+        "sum": null,
+        "n": 0
+      },
+      "cost_usd": {
+        "sum": null,
+        "n": 0
+      }
+    },
+    {
+      "task": "F01",
+      "variant": "signal",
+      "planned": 2,
+      "completed": 2,
+      "passed": 1,
+      "failed": 1,
+      "errors": 0,
+      "missing": 0,
+      "timeouts": 0,
+      "interrupted": 0,
+      "diagnostic_passed": 2,
+      "holdout_failed": 1,
+      "partial": 1,
+      "behavior_passed": 1,
+      "verified": 2,
+      "weak": 0,
+      "test_missing": 0,
+      "invalid": 0,
+      "test_errors": 0,
+      "unknown": 0,
+      "review": {
+        "reviewed": 0,
+        "accepted": 0,
+        "returned": 0,
+        "revised": 0,
+        "added": null,
+        "removed": null,
+        "minutes": null
+      },
+      "agent_ms": {
+        "median": null,
+        "n": 0
+      },
+      "checks_ms": {
+        "median": 32866.0,
+        "n": 2
+      },
+      "duration_ms": {
+        "median": 32866.0,
+        "n": 2
+      },
+      "input_tokens": {
+        "sum": null,
+        "n": 0
+      },
+      "output_tokens": {
+        "sum": null,
+        "n": 0
+      },
+      "cost_usd": {
+        "sum": null,
+        "n": 0
+      }
+    },
+    {
+      "task": "F01",
+      "variant": "example",
+      "planned": 2,
+      "completed": 2,
+      "passed": 1,
+      "failed": 1,
+      "errors": 0,
+      "missing": 0,
+      "timeouts": 0,
+      "interrupted": 0,
+      "diagnostic_passed": 2,
+      "holdout_failed": 0,
+      "partial": 0,
+      "behavior_passed": 2,
+      "verified": 1,
+      "weak": 1,
+      "test_missing": 0,
+      "invalid": 0,
+      "test_errors": 0,
+      "unknown": 0,
+      "review": {
+        "reviewed": 0,
+        "accepted": 0,
+        "returned": 0,
+        "revised": 0,
+        "added": null,
+        "removed": null,
+        "minutes": null
+      },
+      "agent_ms": {
+        "median": null,
+        "n": 0
+      },
+      "checks_ms": {
+        "median": 34182.5,
+        "n": 2
+      },
+      "duration_ms": {
+        "median": 34182.5,
+        "n": 2
+      },
+      "input_tokens": {
+        "sum": null,
+        "n": 0
+      },
+      "output_tokens": {
+        "sum": null,
+        "n": 0
+      },
+      "cost_usd": {
+        "sum": null,
+        "n": 0
+      }
+    },
+    {
+      "task": "R01",
+      "variant": "signal",
+      "planned": 2,
+      "completed": 2,
+      "passed": 1,
+      "failed": 1,
+      "errors": 0,
+      "missing": 0,
+      "timeouts": 0,
+      "interrupted": 0,
+      "diagnostic_passed": 2,
+      "holdout_failed": 1,
+      "partial": 1,
+      "behavior_passed": 1,
+      "verified": 2,
+      "weak": 0,
+      "test_missing": 0,
+      "invalid": 0,
+      "test_errors": 0,
+      "unknown": 0,
+      "review": {
+        "reviewed": 0,
+        "accepted": 0,
+        "returned": 0,
+        "revised": 0,
+        "added": null,
+        "removed": null,
+        "minutes": null
+      },
+      "agent_ms": {
+        "median": null,
+        "n": 0
+      },
+      "checks_ms": {
+        "median": 29674.5,
+        "n": 2
+      },
+      "duration_ms": {
+        "median": 29674.5,
+        "n": 2
+      },
+      "input_tokens": {
+        "sum": null,
+        "n": 0
+      },
+      "output_tokens": {
+        "sum": null,
+        "n": 0
+      },
+      "cost_usd": {
+        "sum": null,
+        "n": 0
+      }
+    },
+    {
+      "task": "R01",
+      "variant": "example",
+      "planned": 2,
+      "completed": 2,
+      "passed": 1,
+      "failed": 1,
+      "errors": 0,
+      "missing": 0,
+      "timeouts": 0,
+      "interrupted": 0,
+      "diagnostic_passed": 2,
+      "holdout_failed": 0,
+      "partial": 0,
+      "behavior_passed": 2,
+      "verified": 1,
+      "weak": 1,
+      "test_missing": 0,
+      "invalid": 0,
+      "test_errors": 0,
+      "unknown": 0,
+      "review": {
+        "reviewed": 0,
+        "accepted": 0,
+        "returned": 0,
+        "revised": 0,
+        "added": null,
+        "removed": null,
+        "minutes": null
+      },
+      "agent_ms": {
+        "median": null,
+        "n": 0
+      },
+      "checks_ms": {
+        "median": 34285.0,
+        "n": 2
+      },
+      "duration_ms": {
+        "median": 34285.0,
+        "n": 2
+      },
+      "input_tokens": {
+        "sum": null,
+        "n": 0
+      },
+      "output_tokens": {
+        "sum": null,
+        "n": 0
+      },
+      "cost_usd": {
+        "sum": null,
+        "n": 0
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "task": "D01",
+      "left": "signal",
+      "right": "example",
+      "both_pass": 0,
+      "left_only": 1,
+      "right_only": 1,
+      "both_fail": 0,
+      "comparable": 2,
+      "unresolved": 0,
+      "incomplete": 0,
+      "mismatched": 0,
+      "unconfirmed": 0
+    },
+    {
+      "task": "B01",
+      "left": "signal",
+      "right": "example",
+      "both_pass": 0,
+      "left_only": 1,
+      "right_only": 1,
+      "both_fail": 0,
+      "comparable": 2,
+      "unresolved": 0,
+      "incomplete": 0,
+      "mismatched": 0,
+      "unconfirmed": 0
+    },
+    {
+      "task": "F01",
+      "left": "signal",
+      "right": "example",
+      "both_pass": 0,
+      "left_only": 1,
+      "right_only": 1,
+      "both_fail": 0,
+      "comparable": 2,
+      "unresolved": 0,
+      "incomplete": 0,
+      "mismatched": 0,
+      "unconfirmed": 0
+    },
+    {
+      "task": "R01",
+      "left": "signal",
+      "right": "example",
+      "both_pass": 0,
+      "left_only": 1,
+      "right_only": 1,
+      "both_fail": 0,
+      "comparable": 2,
+      "unresolved": 0,
+      "incomplete": 0,
+      "mismatched": 0,
+      "unconfirmed": 0
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 """Проверка записей по небольшому подмножеству JSON Schema из schemas/."""
 
+import hashlib
 import json
 import re
 import tempfile
@@ -100,4 +101,8 @@ def load_repair(task_id):
     if (item["id"] != task_id or item["test"] != task_id + "RegressionTest.java"
             or item["wrong"] != expected or item["reason"] not in REQUIRED_CHECKS[task_id]):
         raise ValueError("Проверьте описание исходного дефекта")
+    for side in ("wrong", "correct"):
+        path = ROOT / "fixtures" / task_id / item[side]
+        if hashlib.sha256(path.read_bytes()).hexdigest() != item[side + "_sha256"]:
+            raise ValueError(f"{task_id} изменился контрольный патч {side}")
     return item

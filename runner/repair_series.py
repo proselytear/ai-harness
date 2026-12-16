@@ -28,9 +28,11 @@ def repair_plan(tasks, repeat, mode, model):
     plan.update(schema_version=2, experiment="repair", variants=["signal", "example"],
                 profile_hashes={"developer": digest(profile_path("developer"))},
                 protocol="1.0", order="alternate", calls_per_slot=int(mode == "codex"),
+                call_limit=len(tasks) * repeat * 2 if mode == "codex" else 0,
                 adapter_sha256=digest(ROOT / "adapters/codex.py"),
                 checks_sha256=digest(ROOT / "graders/repair.py"))
     for task in tasks:
+        repair.allowed(task)
         files = [ROOT / "tasks" / task / "repair.json", repair.fixture(task, "wrong"),
                  repair.fixture(task, "correct"), ROOT / "graders" / (
                      ("filter" if task == "F01" else task.lower()) + ".py")]

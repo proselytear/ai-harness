@@ -73,6 +73,16 @@ class DecisionTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 repair.confirm(task, dict(wrong=suites(task), correct=suites(task)))
 
+    def test_scenario_rejects_unpinned_controls_or_extra_paths(self):
+        spec = repair.load_repair("D01")
+        for field in ("wrong_sha256", "correct_sha256"):
+            broken = dict(spec, **{field: "0" * 64})
+            with patch("runner.contracts.validate", return_value=broken), self.assertRaises(ValueError):
+                repair.load_repair("D01")
+        unsafe = dict(spec, allowed_paths=[*spec["allowed_paths"], "pom.xml"])
+        with patch("runner.repair.load_repair", return_value=unsafe), self.assertRaises(ValueError):
+            repair.allowed("D01")
+
     def test_control_rotation(self):
         plan = repair_series.repair_plan(["D01", "F01"], 2, "fixtures", None)
         rows = repair_series.series.schedule(plan)

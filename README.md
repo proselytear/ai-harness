@@ -1,15 +1,15 @@
-# Как проверить решение агента на Spring Boot API
+# Как проверить исправление агента на Spring Boot API
 
-Сервер принимает задачу с названием из одного неразрывного пробела. Разработчик исправляет проверку и заодно обрезает пробелы по краям каждого названия. Тест на пустую строку проходит. Требование сохранять введённый текст нарушено.
+Сервер отклоняет название из одних пробелов. Тест проходит. Но если читатель отправит `"  Книги  "`, сервер сохранит `"Книги"`. Как понять, исправил ли агент ошибку и поймает ли её новый тест?
 
-[Запустить практикум](https://github.com/proselytear/ai-transformation/tree/v0.3.0/practice/labs/series) · [Результаты 12 запусков](examples/series/report.md) · [Сравнение двух профилей](examples/profiles/report.md)
+[Пройти практикум](https://github.com/proselytear/ai-transformation/tree/v0.4.0/practice/labs/repair) · [Посмотреть 16 контрольных попыток](examples/repair/control/report.md) · [Разобрать ответы модели](examples/repair/README.md)
 
 ## Первый запуск
 
 Нужны Git, Make, Python 3.9 или новее и Docker с контейнерами Linux. На Linux и macOS при подготовке нужны GitHub, Docker Hub и Maven Central. Для следующих команд локальный JDK и ключ модели не требуются.
 
 ```sh
-git clone --branch v0.3.0 --depth 1 https://github.com/proselytear/ai-harness.git
+git clone --branch v0.4.0 --depth 1 https://github.com/proselytear/ai-harness.git
 cd ai-harness
 make prepare
 python3 -m runner task --task D01
@@ -21,7 +21,7 @@ python3 -m runner run --task D01 --fixture wrong
 
 ## Четыре независимых задания
 
-Каждый патч применяется к чистой [доске книжной ярмарки](https://github.com/proselytear/ai-reference-app/tree/598d213980583bc3ff93bf649963cae0b0731780). Исходники и контрольная сумма архива закреплены в [locks/app.json](locks/app.json). Для отдельного запуска без `--task` используется F01.
+Каждый патч применяется к чистой [доске книжной ярмарки](https://github.com/proselytear/ai-reference-app/tree/7c457d057b647ebfd56d86c6283e6bbc4c1bc3c0). Исходники и контрольная сумма архива закреплены в [locks/app.json](locks/app.json). Для отдельного запуска без `--task` используется F01.
 
 | Задание | Что должно измениться | Где ошибается контрольный вариант |
 | --- | --- | --- |
@@ -32,9 +32,44 @@ python3 -m runner run --task D01 --fixture wrong
 
 Для R01 [отдельная проверка](sandbox/Structure.java) разбирает синтаксическое дерево Java. Она ищет компаратор, обращение к ID и вызов `sorted(TaskOrder.DISPLAY)` внутри `list()`. Это позволяет заметить патч, который оставляет исходную реализацию. На ревью всё равно проверьте, как используются эти выражения и что проверяют добавленные тесты.
 
+## Как проверить исправление
+
+Запустите из чистой копии стенда после `make prepare`. Модель не нужна.
+
+```sh
+python3 -m runner series --experiment repair --fixtures --tasks D01 --repeat 2 --name repair-lab
+python3 -m runner compare repair-lab
+```
+
+Первая попытка сохраняет пробелы в показанном названии, но ошибается на другом вводе. Третья возвращает правильный текст, хотя новый тест проверяет лишь HTTP 201. Вторая и четвёртая проходят обе проверки.
+
+```mermaid
+flowchart TD
+    Start["Стартовый патч с известной ошибкой"] --> A["А. Сообщение об отказе"]
+    Start --> B["Б. Отказ и пример запроса и ответа"]
+    A --> Save["Сохранить оба ответа"]
+    B --> Save
+    Save --> API["Для каждой правки проверить API без нового теста"]
+    Save --> Test["Для каждого теста запустить три копии приложения"]
+    API --> Inputs["Прежняя приёмка, показанный пример и другой ввод"]
+    Test --> Results["На исходной ошибке падает утверждение. На эталоне и правке тест проходит"]
+    Inputs --> Review["Оба условия выполнены? Передать на ревью"]
+    Results --> Review
+```
+
+Перед первой парой стенд воспроизводит ожидаемый отказ и проверяет эталон. [Примеры приёмки](graders/repair.py) открыты. В запрос Б попадает только [один пример](runner/feedback.py). В каждом следующем повторе порядок А и Б меняется. В контрольной серии ответы заданы заранее.
+
+В `runs/series/repair-lab/report.md` откройте нужную попытку. Сопоставьте стартовое решение `start.diff`, изменения агента `change.diff` и полный патч от исходной доски `patch.diff`. В `run.json` поле `behavior` показывает результат приёмки API. Поле `regression` показывает, обнаружил ли тест исходный дефект. Проверьте сами, что упавшее утверждение относится к требованию.
+
+- Повторить проверку полного патча без модели можно командой `python3 -m runner replay repair-lab --slot 2`.
+- Чтобы вернуть работу, укажите, например, `python3 -m runner review repair-lab --slot 1 --minutes 3 --return-reason "Проверьте сохранённое название с переводом строки"`. Подставьте своё время и причину.
+- После доработки используйте `python3 -m runner review repair-lab --slot 1 --minutes 4 --patch ../revised.patch`. Передайте полный патч от закреплённой версии приложения и время второго ревью. Стенд заново проверит решение, сохранит первый вердикт и посчитает разницу с правкой агента.
+
+[Порядок опыта с моделью, лимиты и результаты](examples/repair/README.md)
+
 ## Серия без модели
 
-В чистой копии стенда выполните два повтора для трёх новых задач.
+Для сравнения готовых патчей выполните два повтора для трёх задач. В [третьем занятии](https://github.com/proselytear/ai-transformation/tree/v0.3.0/practice/labs/series) используются [контрольная серия](examples/series/report.md) и [сравнение профилей](examples/profiles/report.md) на версии v0.3.0.
 
 ```sh
 python3 -m runner series --fixtures --tasks D01 R01 B01 --repeat 2 --name control
@@ -81,7 +116,7 @@ python3 -m runner review control --slot 2 --minutes 0 --patch fixtures/D01/corre
 
 ## Свой патч
 
-Получите [приложение v0.3.0](https://github.com/proselytear/ai-reference-app/tree/v0.3.0) в соседней папке. Для сборки вне Docker нужен JDK 21. До коммита сохраните изменения из каталога стенда. Для новых файлов сначала выполните в приложении `git add -N` с указанием путей.
+Получите [приложение v0.4.0](https://github.com/proselytear/ai-reference-app/tree/v0.4.0) в соседней папке. Для сборки вне Docker нужен JDK 21. До коммита сохраните изменения из каталога стенда. Для новых файлов сначала выполните в приложении `git add -N` с указанием путей.
 
 ```sh
 git -C ../ai-reference-app diff HEAD -- src openapi.yaml > ../solution.patch
@@ -131,7 +166,7 @@ flowchart LR
 
 ## Проверка стенда
 
-- `make test` выполняет быстрые тесты, в том числе с подставным CLI. `make itest` дополнительно проверяет Docker и контрольные патчи. Эти команды не вызывают модель.
+- `make test` выполняет быстрые тесты, в том числе с подставным CLI. `make itest` дополнительно проверяет Docker и контрольные патчи. `make repair-test` проверяет полное и частичное исправления каждой задачи. Эти команды не вызывают модель.
 - `python3 -m runner summary` группирует одиночные запуски по задаче и источнику. Для сравнения в одинаковых условиях используйте `series`.
 - Для `make doctor` и `make demo` нужен JDK 21. Демонстрация запускает на хосте три подготовленных варианта F01. [Первое занятие](https://github.com/proselytear/ai-transformation/tree/v0.1.0/practice/labs/filter) и [ревью патча](https://github.com/proselytear/ai-transformation/tree/v0.2.0/practice/labs/first-patch) используют свои зафиксированные версии.
 

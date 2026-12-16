@@ -1,7 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": ["id", "version", "wrong", "correct", "reason", "test", "brief"],
+  "required": ["id", "version", "wrong", "correct", "reason", "test", "brief",
+               "allowed_paths", "wrong_sha256", "correct_sha256"],
   "additionalProperties": false,
   "properties": {
     "id": {"enum": ["D01", "B01", "F01", "R01"]},
@@ -10,6 +11,9 @@
     "correct": {"const": "correct.patch"},
     "reason": {"enum": ["edges", "repeat_done", "order", "tie_ids"]},
     "test": {"type": "string", "pattern": "[DBFR]01RegressionTest[.]java"},
+    "allowed_paths": {"type": "array", "minItems": 2, "items": {"type": "string", "minLength": 1}},
+    "wrong_sha256": {"type": "string", "pattern": "[0-9a-f]{64}"},
+    "correct_sha256": {"type": "string", "pattern": "[0-9a-f]{64}"},
     "brief": {"type": "string", "minLength": 40}
   }
 }
