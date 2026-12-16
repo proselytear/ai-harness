@@ -139,10 +139,11 @@ def _structure(image, workspace):
                 actual="Компаратор вынесен" if passed else "Проверьте TaskOrder, чтение id, поле DISPLAY и вызов sorted")
 
 
-def _check(name, checks, seconds, task_id):
+def _check(name, checks, seconds, task_id, suite, port):
     with _container("container:" + name, 192, 16) as (_, flags):
         result = _docker(*flags, "-i", PYTHON, "sh", "-ec",
-                         "tar xf - && exec python -B grade.py " + str(int(seconds)) + " " + task_id,
+                         'tar xf - && exec python -B grade.py "$@"', "grader",
+                         str(int(seconds)), task_id, suite, str(port),
                          data=checks, timeout=seconds + 30, check=False)
         if result.returncode == 22:
             raise TimeoutError("Не дождались ответа приложения")
@@ -153,20 +154,35 @@ def _check(name, checks, seconds, task_id):
         return json.loads(result.stdout)
 
 
-def evaluate(image: str, workspace: Path, output: Path, limits: dict, task_id="F01") -> list[dict]:
-    """Получить те же проверки, что в демонстрации, для новой копии приложения."""
+def regression_path(workspace, task_id):
+    return workspace / "src/test/java/org/example/taskboard" / (task_id + "RegressionTest.java")
+
+
+def project(workspace, exclude=None):
+    sources = [(p.relative_to(workspace).as_posix(), p)
+               for p in (workspace / "src").rglob("*") if not p.is_dir() and p != exclude]
+    return _bundle([*sources, ("openapi.yaml", workspace / "openapi.yaml")])
+
+
+def _grader(workspace, task_id, suite):
+    modules = ["__init__", "filter"]
+    if suite != "original":
+        modules.extend(("board", "repair"))
+    elif task_id != "F01":
+        modules.extend(("board", task_id.lower()))
+    return _bundle([("openapi.yaml", workspace / "openapi.yaml"), ("grade.py", SANDBOX / "grade.py"),
+                    *((f"graders/{m}.py", ROOT / f"graders/{m}.py") for m in modules)])
+
+
+def _evaluate(image, workspace, output, limits, task_id, *, repair):
     if task_id not in TITLES:
         raise ValueError("Нет такого задания")
     output.mkdir(parents=True, exist_ok=True)
-    api = workspace / "openapi.yaml"
-    sources = [(p.relative_to(workspace).as_posix(), p)
-               for p in (workspace / "src").rglob("*") if not p.is_dir()]
-    build = _bundle([*sources, ("openapi.yaml", api)])
-    modules = ["__init__", "filter"]
-    if task_id != "F01":
-        modules.extend(("board", task_id.lower()))
-    checks = _bundle([("openapi.yaml", api), ("grade.py", SANDBOX / "grade.py"),
-                      *((f"graders/{m}.py", ROOT / f"graders/{m}.py") for m in modules)])
+    build = project(workspace, regression_path(workspace, task_id) if repair else None)
+    boards = [("original", 8080, "spring.log")]
+    if repair:
+        boards.extend([("diagnostic", 8081, "diagnostic.log"), ("holdout", 8082, "holdout.log")])
+    results = {}
     with _container("none", 1536, 384) as (name, flags):
         _docker(*flags, "-d", image)
         result = _docker("exec", "-i", name, "sh", "/opt/base/build.sh",
@@ -176,13 +192,28 @@ def evaluate(image: str, workspace: Path, output: Path, limits: dict, task_id="F
             raise CandidateError("Проверьте сборку и тесты приложения в build.log")
         if result.returncode:
             raise RuntimeError("Ошибка контейнера сборки")
-        _docker("exec", "-d", name, "sh", "-ec",
-                "exec java -jar /tmp/app/target/task-board.jar "
-                "--server.address=127.0.0.1 --server.port=8080 >/tmp/spring.log 2>&1")
+        # У каждого набора своя JVM с пустой доской. Для всех берём один и тот же JAR.
         try:
-            rows = _check(name, checks, limits["start_seconds"], task_id)
+            for _, port, log in boards:
+                _docker("exec", "-d", name, "sh", "-ec",
+                        "exec java -Xmx192m -jar /tmp/app/target/task-board.jar "
+                        f"--server.address=127.0.0.1 --server.port={port} >/tmp/{log} 2>&1")
+            for suite, port, _ in boards:
+                checks = _grader(workspace, task_id, suite)
+                results[suite] = _check(name, checks, limits["start_seconds"], task_id, suite, port)
         finally:
-            _log(name, "spring.log", output)
+            for _, _, log in boards:
+                _log(name, log, output)
     if task_id == "R01":
-        rows.append(_structure(image, workspace))
-    return rows
+        results["original"].append(_structure(image, workspace))
+    return results
+
+
+def evaluate(image: str, workspace: Path, output: Path, limits: dict, task_id="F01") -> list[dict]:
+    """Получить те же проверки, что в демонстрации, для новой копии приложения."""
+    return _evaluate(image, workspace, output, limits, task_id, repair=False)["original"]
+
+
+def evaluate_repair(image: str, workspace: Path, output: Path, limits: dict, task_id: str) -> dict:
+    """Проверить API с исходными тестами, исключив новый тест участника из сборки."""
+    return _evaluate(image, workspace, output, limits, task_id, repair=True)

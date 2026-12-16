@@ -35,6 +35,7 @@ def main():
     kind = batch.add_mutually_exclusive_group(required=True)
     kind.add_argument("--fixtures", action="store_true")
     kind.add_argument("--codex", action="store_true")
+    batch.add_argument("--experiment", choices=("repair",), help="исправить готовый ошибочный патч")
     batch.add_argument("--tasks", choices=TITLES, nargs="+", required=True)
     batch.add_argument("--name", required=True)
     batch.add_argument("--profiles", choices=PROFILES, nargs="+")
@@ -42,6 +43,7 @@ def main():
     batch.add_argument("--model")
     batch.add_argument("--dry-run", action="store_true")
     resume = commands.add_parser("resume", help="выполнить оставшиеся попытки")
+    resume.add_argument("--checks-only", action="store_true", help="проверить уже сохранённые ответы без CLI")
     resume.add_argument("--codex", action="store_true")
     for command in (batch, resume):
         command.add_argument("--max-calls", type=int, help="общий лимит вызовов модели на серию")
@@ -49,24 +51,37 @@ def main():
     update.add_argument("--slot", type=int, required=True)
     update.add_argument("--minutes", type=int, required=True)
     decision = update.add_mutually_exclusive_group(required=True)
+    decision.add_argument("--return-reason", help="вернуть на доработку с локальным замечанием")
     decision.add_argument("--accept", action="store_true")
     decision.add_argument("--patch", type=Path, help="полный исправленный патч от исходной версии")
-    for command in (resume, update, commands.add_parser("compare", help="обновить отчёт")):
+    replay = commands.add_parser("replay", help="повторить приёмку сохранённого исправления без модели")
+    replay.add_argument("--slot", type=int, required=True)
+    for command in (resume, update, replay, commands.add_parser("compare", help="обновить отчёт")):
         command.add_argument("name")
     args = parser.parse_args()
     if args.command == "series":
         return series.start(args)
     if args.command == "resume":
-        return series.execute(series.folder_for(args.name), args.codex, args.max_calls)
-    if args.command in ("compare", "review"):
+        return series.execute(series.folder_for(args.name), args.codex, args.max_calls, checks_only=args.checks_only)
+    if args.command in ("compare", "review", "replay"):
         folder = series.folder_for(args.name)
         with series.locked(folder) as plan:
             rows = series.load_rows(folder, plan)
-            if args.command == "review":
+            if args.command in ("review", "replay"):
                 if not 1 <= args.slot <= len(rows):
                     parser.error("Номер попытки вне плана")
                 row = rows[args.slot - 1]
-                row["review"] = review(folder, row, args.minutes, args.patch)
+                if args.command == "replay":
+                    from .repair_series import replay
+                    return replay(folder, plan, row)
+                if plan.get("experiment") == "repair":
+                    from .review import review_repair
+                    row["review"] = review_repair(folder, plan, row, args.minutes, args.patch,
+                                                   args.return_reason)
+                else:
+                    if args.return_reason is not None:
+                        parser.error("Замечание доступно только в repair")
+                    row["review"] = review(folder, row, args.minutes, args.patch)
             compare(folder, plan, rows)
         print(f"Отчёт: {folder / 'report.md'}")
         return 0

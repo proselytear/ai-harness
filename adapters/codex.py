@@ -5,6 +5,7 @@ import hashlib
 import tempfile
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -87,7 +88,13 @@ def usage(log, record):
                 event = json.loads(line)
             except ValueError:
                 continue
-            if not isinstance(event, dict) or event.get("type") != "turn.completed":
+            if not isinstance(event, dict):
+                continue
+            if event.get("type") in ("turn.started", "turn.completed", "thread.started"):
+                reported = event.get("model")
+                if isinstance(reported, str) and re.fullmatch(r"[a-zA-Z0-9_.-]{1,96}", reported):
+                    record["actual_model"] = reported
+            if event.get("type") != "turn.completed":
                 continue
             counts = event.get("usage")
             if isinstance(counts, dict):
@@ -142,9 +149,19 @@ class CodexAdapter:
         if record["invocations"] >= self.profile["max_invocations"]:
             raise Rejected("budget", "Лимит вызовов исчерпан.")
         source = sources(workspace)
-        prompt = json.dumps({"role": self.profile["role"], "instructions": self.profile["instructions"],
-                             "task": assignment(task), "files": context_files(
-                                 source, self.profile["context"])}, ensure_ascii=False).encode()
+        prompt = self.prompt(source, task)
+        return self.submit(source, prompt, output, record)
+
+    def prompt(self, source, task, example=None):
+        data = {"role": self.profile["role"], "instructions": self.profile["instructions"],
+                "task": assignment(task), "files": context_files(source, self.profile["context"])}
+        if example is not None:
+            data["example"] = example
+        return json.dumps(data, ensure_ascii=False).encode()
+
+    def submit(self, source, prompt, output, record):
+        if record["invocations"] >= self.profile["max_invocations"]:
+            raise Rejected("budget", "Лимит вызовов исчерпан.")
         record.update(prompt_bytes=len(prompt), prompt_sha256=hashlib.sha256(prompt).hexdigest())
         # В рабочем каталоге CLI нет исключённых из контекста файлов.
         with tempfile.TemporaryDirectory(prefix="board-cli-") as tmp:
@@ -187,4 +204,8 @@ class CodexAdapter:
             answer = read(response)
         except ValueError as exc:
             raise Rejected("adapter", "Некорректный JSON от исполнителя.") from exc
+        # Для исправления сохраняем ответ до построения diff, чтобы завершить проверку без CLI.
+        if record.get("experiment") == "repair":
+            from runner.contracts import write
+            write(output / "answer.json", answer)
         return patch_from_edits(source, answer)

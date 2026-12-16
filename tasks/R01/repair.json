@@ -1,0 +1,9 @@
+{
+  "id": "R01",
+  "version": "1.0",
+  "wrong": "wrong.patch",
+  "correct": "correct.patch",
+  "reason": "tie_ids",
+  "test": "R01RegressionTest.java",
+  "brief": "Исправьте сортировку списка задач по возрастанию позиции, при равенстве по возрастанию числового ID. Допустимы позиции от 0 до 2147483647. Смена статуса не влияет на порядок. Сохраните поля задач и отказ при неизвестных параметрах. Оставьте правило в отдельном классе final class TaskOrder с доступом внутри пакета и полем static final Comparator<Task> DISPLAY. В TaskOrder обращайтесь к ID через Task::id или вызов id(). В TaskBoard.list() сохраните вызов .sorted(TaskOrder.DISPLAY). Добавьте тест, который обнаруживает дефект исходной реализации."
+}

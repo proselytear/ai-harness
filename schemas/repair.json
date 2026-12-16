@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["id", "version", "wrong", "correct", "reason", "test", "brief"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"enum": ["D01", "B01", "F01", "R01"]},
+    "version": {"type": "string", "pattern": "[0-9]+[.][0-9]+"},
+    "wrong": {"enum": ["wrong.patch", "wrong-order.patch"]},
+    "correct": {"const": "correct.patch"},
+    "reason": {"enum": ["edges", "repeat_done", "order", "tie_ids"]},
+    "test": {"type": "string", "pattern": "[DBFR]01RegressionTest[.]java"},
+    "brief": {"type": "string", "minLength": 40}
+  }
+}

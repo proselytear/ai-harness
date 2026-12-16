@@ -190,6 +190,9 @@ def _details(rows):
 
 
 def compare(folder: Path, plan: dict, rows: list) -> None:
+    if plan.get("experiment") == "repair":
+        from .repair import compare as compare_repair
+        return compare_repair(folder, plan, rows)
     data = _aggregate(plan, rows)
     report = _markdown(data)
     local = report + _details(rows)

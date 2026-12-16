@@ -4,15 +4,14 @@ import json
 import sys
 import time
 from http.client import HTTPConnection, HTTPException
+from importlib import import_module
 from pathlib import Path
 
-from importlib import import_module
 
-
-def wait_for_boot(seconds):
+def wait_for_boot(seconds, port):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
-        connection = HTTPConnection("127.0.0.1", 8080, timeout=1)
+        connection = HTTPConnection("127.0.0.1", port, timeout=1)
         try:
             connection.request("GET", "/health")
             if connection.getresponse().status == 200:
@@ -26,11 +25,16 @@ def wait_for_boot(seconds):
 
 
 if __name__ == "__main__":
-    module = {"F01": "filter", "D01": "d01", "R01": "r01", "B01": "b01"}[sys.argv[2]]
-    evaluate = import_module("graders." + module).evaluate
-    wait_for_boot(int(sys.argv[1]))
+    _, seconds, task, suite, port = sys.argv
+    base = "http://127.0.0.1:" + port
+    wait_for_boot(int(seconds), int(port))
     try:
-        checks = evaluate("http://127.0.0.1:8080", Path("openapi.yaml"))
+        if suite == "original":
+            module = {"F01": "filter", "D01": "d01", "R01": "r01", "B01": "b01"}[task]
+            checks = import_module("graders." + module).evaluate(base, Path("openapi.yaml"))
+        else:
+            from graders.repair import evaluate
+            checks = evaluate(base, task, suite)
     except TimeoutError:
         sys.exit(22)
     except (OSError, HTTPException):

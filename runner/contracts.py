@@ -43,7 +43,7 @@ def _check(rule, value, path):
         for key, item in value.items():
             _check(rule["properties"][key], item, f"{path}.{key}")
     elif isinstance(value, list):
-        if len(value) < rule["minItems"]:
+        if len(value) < rule.get("minItems", 0):
             raise ValueError(f"{path}: слишком мало записей")
         for index, item in enumerate(value):
             _check(rule["items"], item, f"{path}[{index}]")
@@ -90,3 +90,14 @@ def load_task(task_id="F01"):
 
 def assignment(task):
     return {key: task[key] for key in ("id", "version", "brief", "allowed_paths")}
+
+
+def load_repair(task_id):
+    if task_id not in TITLES:
+        raise ValueError("Нет такого задания")
+    item = validate("repair", read(ROOT / "tasks" / task_id / "repair.json"))
+    expected = "wrong-order.patch" if task_id == "F01" else "wrong.patch"
+    if (item["id"] != task_id or item["test"] != task_id + "RegressionTest.java"
+            or item["wrong"] != expected or item["reason"] not in REQUIRED_CHECKS[task_id]):
+        raise ValueError("Проверьте описание исходного дефекта")
+    return item

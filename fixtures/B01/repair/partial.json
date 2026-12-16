@@ -1,0 +1,15 @@
+{
+  "status": "patch",
+  "edits": [
+    {
+      "path": "src/main/java/org/example/taskboard/TaskController.java",
+      "before": "            throw new ResponseStatusException(HttpStatus.CONFLICT);",
+      "after": "            if (request.status() == Status.DONE) {\n                Task task = board.find(id).orElseThrow();\n                return new Task(task.id(), task.title().strip(), task.position(), task.status());\n            }\n            throw new ResponseStatusException(HttpStatus.CONFLICT);"
+    },
+    {
+      "path": "src/test/java/org/example/taskboard/B01RegressionTest.java",
+      "before": "",
+      "after": "package org.example.taskboard;\n\nimport org.junit.jupiter.api.Test;\n\nimport static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;\nimport static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;\n\nclass B01RegressionTest extends TaskApiTestSupport {\n    @Test\n    void acceptsRepeatedDone() throws Exception {\n        create(\"\"\"\n                {\"title\":\"Столы\",\"position\":10,\"status\":\"DONE\"}\n                \"\"\").andExpect(status().isCreated());\n        changeStatus(1, \"{\\\"status\\\":\\\"DONE\\\"}\").andExpect(status().isOk())\n                .andExpect(jsonPath(\"$.status\").value(\"DONE\"));\n    }\n}\n"
+    }
+  ]
+}

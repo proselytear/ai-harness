@@ -1,0 +1,15 @@
+{
+  "status": "patch",
+  "edits": [
+    {
+      "path": "src/main/java/org/example/taskboard/TaskOrder.java",
+      "before": ".thenComparing(task -> String.valueOf(task.id()));",
+      "after": ".thenComparingLong(Task::id);"
+    },
+    {
+      "path": "src/test/java/org/example/taskboard/R01RegressionTest.java",
+      "before": "",
+      "after": "package org.example.taskboard;\n\nimport org.junit.jupiter.api.Test;\n\nimport static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;\nimport static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;\n\nclass R01RegressionTest extends TaskApiTestSupport {\n    @Test\n    void comparesIdsNumericallyAtEqualPositions() throws Exception {\n        for (int id = 1; id <= 10; id++) {\n            int position = id == 2 || id == 10 ? 5 : 10 + id;\n            create(\"\"\"\n                    {\"title\":\"Стол %d\",\"position\":%d,\"status\":\"OPEN\"}\n                    \"\"\".formatted(id, position)).andExpect(status().isCreated());\n        }\n        list().andExpect(status().isOk())\n                .andExpect(jsonPath(\"$[0].id\").value(2))\n                .andExpect(jsonPath(\"$[1].id\").value(10));\n    }\n}\n"
+    }
+  ]
+}

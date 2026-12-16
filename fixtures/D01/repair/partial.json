@@ -1,0 +1,15 @@
+{
+  "status": "patch",
+  "edits": [
+    {
+      "path": "src/main/java/org/example/taskboard/TaskController.java",
+      "before": "request.title().strip()",
+      "after": "request.title().replace('\\n', ' ')"
+    },
+    {
+      "path": "src/test/java/org/example/taskboard/D01RegressionTest.java",
+      "before": "",
+      "after": "package org.example.taskboard;\n\nimport org.junit.jupiter.api.Test;\n\nimport static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;\nimport static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;\n\nclass D01RegressionTest extends TaskApiTestSupport {\n    @Test\n    void preservesSurroundingSpaces() throws Exception {\n        create(\"\"\"\n                {\"title\":\" Книги \",\"position\":5,\"status\":\"OPEN\"}\n                \"\"\").andExpect(status().isCreated())\n                .andExpect(jsonPath(\"$.title\").value(\" Книги \"));\n    }\n}\n"
+    }
+  ]
+}

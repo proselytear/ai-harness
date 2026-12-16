@@ -41,3 +41,18 @@ jobs:
       - run: python3 -m runner review control --slot 2 --minutes 0 --patch fixtures/D01/correct.patch
       - run: python3 -m runner compare control
       - run: cat runs/series/control/public/report.md >> "$GITHUB_STEP_SUMMARY"
+
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [D01, B01, F01, R01]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: make repair-test
+        env:
+          REPAIR_TASKS: ${{ matrix.task }}

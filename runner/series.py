@@ -71,8 +71,12 @@ def run_id(row):
 
 
 def _check_version(plan):
-    current = make_plan(plan["tasks"], plan["repeat"], plan["mode"],
-                        plan["variants"] if plan["mode"] == "codex" else None, plan["model"])
+    if plan.get("experiment") == "repair":
+        from .repair_series import repair_plan
+        current = repair_plan(plan["tasks"], plan["repeat"], plan["mode"], plan["model"])
+    else:
+        current = make_plan(plan["tasks"], plan["repeat"], plan["mode"],
+                            plan["variants"] if plan["mode"] == "codex" else None, plan["model"])
     current["image"] = plan["image"]
     if plan["mode"] == "codex":
         current["cli_version"] = plan["cli_version"]
@@ -87,7 +91,8 @@ def _environment(plan):
     env = {"image": isolation.prepare(snapshot(lock(), ROOT / ".cache"))}
     if plan["mode"] == "codex":
         info = {}
-        CodexAdapter(plan["model"], plan["variants"][0]).preflight(info)
+        profile = "developer" if plan.get("experiment") == "repair" else plan["variants"][0]
+        CodexAdapter(plan["model"], profile).preflight(info)
         env["cli_version"] = info["cli_version"]
     return env
 
@@ -123,6 +128,9 @@ def _check_run(plan, row, run, path):
 
 
 def load_rows(folder, plan):
+    if plan.get("experiment") == "repair":
+        from .repair_series import load_repair_rows
+        return load_repair_rows(folder, plan)
     rows = schedule(plan)
     actual = {p.name for p in (folder / "attempts").glob("*") if p.is_dir()}
     if actual - {run_id(row) for row in rows}:
@@ -165,8 +173,14 @@ def budget(plan, codex, max_calls, dry_run=False):
 
 def start(args):
     folder = folder_for(args.name)
-    plan = make_plan(args.tasks, args.repeat, "codex" if args.codex else "fixtures",
-                     args.profiles, args.model)
+    mode = "codex" if args.codex else "fixtures"
+    if getattr(args, "experiment", None) == "repair":
+        from .repair_series import repair_plan
+        if args.profiles:
+            raise ValueError("В опыте repair обе группы используют профиль developer")
+        plan = repair_plan(args.tasks, args.repeat, mode, args.model)
+    else:
+        plan = make_plan(args.tasks, args.repeat, mode, args.profiles, args.model)
     budget(plan, args.codex, args.max_calls, args.dry_run)
     if args.dry_run:
         for row in schedule(plan):
@@ -182,8 +196,18 @@ def start(args):
     return execute(folder, args.codex, args.max_calls, new=True)
 
 
-def execute(folder, codex=False, max_calls=None, new=False):
+def execute(folder, codex=False, max_calls=None, new=False, checks_only=False):
     with locked(folder) as plan:
+        if plan.get("experiment") == "repair":
+            from .repair_series import execute_repair
+            if checks_only:
+                if codex or max_calls is not None:
+                    raise ValueError("Локальная проверка не допускает вызовов модели")
+            elif not new:
+                budget(plan, codex, max_calls)
+            return execute_repair(folder, plan, new, checks_only)
+        if checks_only:
+            raise ValueError("--checks-only относится к эксперименту repair")
         if not new:
             budget(plan, codex, max_calls)
         rows = load_rows(folder, plan)
