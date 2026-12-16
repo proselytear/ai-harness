@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "run_id": "20261216T102845Z-20d75ff4",
+  "candidate": "wrong-order",
+  "status": "FAIL",
+  "reason": "order",
+  "checks": [
+    {
+      "id": "clean",
+      "passed": true,
+      "expected": "HTTP 200, ID []",
+      "actual": "HTTP 200, ID []"
+    },
+    {
+      "id": "create",
+      "passed": true,
+      "expected": "4 × HTTP 201",
+      "actual": "4 × HTTP 201"
+    },
+    {
+      "id": "list",
+      "passed": true,
+      "expected": "HTTP 200, ID [2, 3, 4, 1]",
+      "actual": "HTTP 200, ID [2, 3, 4, 1]"
+    },
+    {
+      "id": "filter",
+      "passed": true,
+      "expected": "HTTP 200, ID без учёта порядка [1, 3, 4]",
+      "actual": "HTTP 200, ID без учёта порядка [1, 3, 4]"
+    },
+    {
+      "id": "order",
+      "passed": false,
+      "expected": "HTTP 200, ID [3, 4, 1]",
+      "actual": "HTTP 200, ID [1, 3, 4]"
+    },
+    {
+      "id": "open",
+      "passed": true,
+      "expected": "HTTP 200, ID [2]",
+      "actual": "HTTP 200, ID [2]"
+    },
+    {
+      "id": "empty",
+      "passed": true,
+      "expected": "HTTP 200, ID []",
+      "actual": "HTTP 200, ID []"
+    },
+    {
+      "id": "unknown",
+      "passed": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400"
+    },
+    {
+      "id": "blank",
+      "passed": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400"
+    },
+    {
+      "id": "duplicate",
+      "passed": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400"
+    },
+    {
+      "id": "extra",
+      "passed": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400"
+    },
+    {
+      "id": "mixed",
+      "passed": true,
+      "expected": "HTTP 400",
+      "actual": "HTTP 400"
+    },
+    {
+      "id": "unchanged",
+      "passed": true,
+      "expected": "HTTP 200, ID [2, 3, 4, 1]",
+      "actual": "HTTP 200, ID [2, 3, 4, 1]"
+    },
+    {
+      "id": "read",
+      "passed": true,
+      "expected": "HTTP 200, исходная задача",
+      "actual": "HTTP 200, исходная задача"
+    },
+    {
+      "id": "update",
+      "passed": true,
+      "expected": "HTTP 200, обновлённая задача",
+      "actual": "HTTP 200, обновлённая задача"
+    },
+    {
+      "id": "in_progress",
+      "passed": true,
+      "expected": "HTTP 200, ID [2]",
+      "actual": "HTTP 200, ID [2]"
+    },
+    {
+      "id": "openapi",
+      "passed": true,
+      "expected": "Необязательный status, три значения, ответы 200 и 400",
+      "actual": "Необязательный status, три значения, ответы 200 и 400"
+    }
+  ]
+}

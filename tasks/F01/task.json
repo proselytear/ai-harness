@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "F01",
+  "version": "1.0",
+  "source": "app",
+  "grader_version": "1.0",
+  "brief": "Добавьте фильтр GET /api/tasks?status=DONE. Возможны OPEN, IN_PROGRESS и DONE. Сохраните все поля, порядок по возрастанию position, затем id, и поведение без параметров. Если совпадений нет, верните HTTP 200 и пустой массив. Пустое, повторное или неизвестное значение status, как и посторонний параметр, даёт HTTP 400. Чтение не меняет задачи. Обновите тесты и openapi.yaml. Опишите status в parameters операции GET как необязательный query-параметр типа string с перечислением трёх значений прямо в schema. Укажите ответы 200 и 400.",
+  "allowed_paths": [
+    "src/main/java/",
+    "src/test/java/",
+    "openapi.yaml"
+  ],
+  "limits": {
+    "build_seconds": 300,
+    "start_seconds": 45
+  }
+}

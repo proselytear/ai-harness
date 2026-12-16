@@ -1,0 +1,6 @@
+[project]
+name = "ai-harness"
+version = "0.1.0"
+description = "HTTP-приёмка фильтра задач"
+requires-python = ">=3.9"
+dependencies = []

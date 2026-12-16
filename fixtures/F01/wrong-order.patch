@@ -1,0 +1,85 @@
+diff --git a/openapi.yaml b/openapi.yaml
+index a6e286c..a246064 100644
+--- a/openapi.yaml
++++ b/openapi.yaml
+@@ -9,16 +9,25 @@
+       "get": {
+         "operationId": "listTasks",
+         "summary": "Список задач в порядке возрастания позиции, затем ID",
++        "parameters": [
++          {
++            "in": "query",
++            "name": "status",
++            "required": false,
++            "description": "Оставить только задачи с указанным статусом, сохранив порядок списка.",
++            "schema": {"type": "string", "enum": ["OPEN", "IN_PROGRESS", "DONE"]}
++          }
++        ],
+         "responses": {
+           "200": {
+-            "description": "На пустой доске возвращается пустой массив.",
++            "description": "Если подходящих задач нет, возвращается пустой массив.",
+             "content": {
+               "application/json": {
+                 "schema": {"type": "array", "items": {"$ref": "#/components/schemas/Task"}}
+               }
+             }
+           },
+-          "400": {"description": "Параметры запроса не поддерживаются."}
++          "400": {"description": "Неизвестный параметр, пустой, повторный или недопустимый статус."}
+         }
+       },
+       "post": {
+diff --git a/src/main/java/org/example/taskboard/TaskController.java b/src/main/java/org/example/taskboard/TaskController.java
+index a7f6d89..bd1c08a 100644
+--- a/src/main/java/org/example/taskboard/TaskController.java
++++ b/src/main/java/org/example/taskboard/TaskController.java
+@@ -39,10 +39,24 @@ class TaskController {
+
+     @GetMapping
+     List<Task> list(@RequestParam MultiValueMap<String, String> params) {
+-        if (!params.isEmpty()) {
++        if (params.isEmpty()) {
++            return board.list();
++        }
++        List<String> values = params.get("status");
++        if (params.size() != 1 || values == null || values.size() != 1) {
++            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
++        }
++
++        Status status;
++        try {
++            status = Status.valueOf(values.getFirst());
++        } catch (IllegalArgumentException ex) {
+             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+         }
+-        return board.list();
++        return board.list().stream()
++                .filter(task -> task.status() == status)
++                .sorted(java.util.Comparator.comparingLong(Task::id))
++                .toList();
+     }
+
+     @GetMapping("/{id}")
+diff --git a/src/test/java/org/example/taskboard/TaskControllerTest.java b/src/test/java/org/example/taskboard/TaskControllerTest.java
+index 41a7601..8065a85 100644
+--- a/src/test/java/org/example/taskboard/TaskControllerTest.java
++++ b/src/test/java/org/example/taskboard/TaskControllerTest.java
+@@ -65,6 +65,17 @@ class TaskControllerTest {
+                         """));
+     }
+
++    @Test
++    @DirtiesContext
++    void filtersTasksByStatus() throws Exception {
++        create("Полки", 10, "OPEN");
++        create("Карты", 20, "DONE");
++
++        mvc.perform(get("/api/tasks").queryParam("status", "DONE"))
++                .andExpect(status().isOk())
++                .andExpect(jsonPath("$[*].title", contains("Карты")));
++    }
++
+     @Test
+     void rejectsUnknownQueryParameters() throws Exception {
+         mvc.perform(get("/api/tasks").queryParam("extra", "1")).andExpect(status().isBadRequest());
