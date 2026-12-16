@@ -50,10 +50,25 @@ def process(args, directory, log):
                     child.wait()
 
 
+def build_problem(log):
+    """Return a short diagnosis without copying Maven output to public logs."""
+    data = log.read_bytes()[-65536:]
+    if b"Failed to validate Maven distribution" in data:
+        return "Не совпала контрольная сумма Maven. Проверьте настройки Maven Wrapper."
+    if any(key in data for key in (b"Failed to fetch", b"Could not transfer", b"429",
+                                   b"UnknownHostException", b"Non-resolvable parent")):
+        return "Не удалось загрузить зависимости. Проверьте доступ к Maven Central."
+    if b"COMPILATION ERROR" in data:
+        return "Не удалось скомпилировать приложение. См. build.log."
+    if b"There are test failures" in data:
+        return "Не прошли тесты приложения. См. build.log."
+    return "Ошибка Maven. См. build.log."
+
+
 def build(directory, log, timeout):
     with process(["./mvnw", "-B", "-ntp", "verify"], directory, log) as child:
         if child.wait(timeout=timeout) != 0:
-            raise RuntimeError("Ошибка Maven")
+            raise RuntimeError(build_problem(log))
     reports = list((directory / "target/surefire-reports").glob("TEST-*.xml"))
     if not reports:
         raise RuntimeError("Нет результатов тестов приложения")

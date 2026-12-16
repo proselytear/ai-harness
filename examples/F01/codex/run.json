@@ -1,0 +1,86 @@
+{
+  "schema_version": 2,
+  "task_id": "F01",
+  "task_version": "1.0",
+  "grader_version": "1.0",
+  "adapter": "codex",
+  "status": "PASS",
+  "reason": "ok",
+  "duration_ms": 48916,
+  "files_changed": 3,
+  "checks": [
+    {
+      "id": "clean",
+      "passed": true
+    },
+    {
+      "id": "create",
+      "passed": true
+    },
+    {
+      "id": "list",
+      "passed": true
+    },
+    {
+      "id": "filter",
+      "passed": true
+    },
+    {
+      "id": "order",
+      "passed": true
+    },
+    {
+      "id": "open",
+      "passed": true
+    },
+    {
+      "id": "empty",
+      "passed": true
+    },
+    {
+      "id": "unknown",
+      "passed": true
+    },
+    {
+      "id": "blank",
+      "passed": true
+    },
+    {
+      "id": "duplicate",
+      "passed": true
+    },
+    {
+      "id": "extra",
+      "passed": true
+    },
+    {
+      "id": "mixed",
+      "passed": true
+    },
+    {
+      "id": "unchanged",
+      "passed": true
+    },
+    {
+      "id": "read",
+      "passed": true
+    },
+    {
+      "id": "update",
+      "passed": true
+    },
+    {
+      "id": "in_progress",
+      "passed": true
+    },
+    {
+      "id": "openapi",
+      "passed": true
+    }
+  ],
+  "profile_version": "1.0",
+  "agent_ms": 26247,
+  "checks_ms": 18163,
+  "input_tokens": 16186,
+  "output_tokens": 1091
+}
